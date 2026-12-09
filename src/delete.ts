@@ -1,8 +1,8 @@
-import { KVNamespace } from "@cloudflare/workers-types/2023-07-01";
+import type { CloudflareKvNamespace } from "./types";
 import { buildCacheKey } from "./utils";
 
 export async function deleteOperation(
-  kv: KVNamespace,
+  kv: CloudflareKvNamespace,
   key: string,
   keyPrefix?: string,
 ): Promise<void> {
