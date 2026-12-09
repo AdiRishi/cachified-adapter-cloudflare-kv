@@ -44,7 +44,6 @@ jobs:
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
-          registry-url: "https://registry.npmjs.org"
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
@@ -54,10 +53,8 @@ jobs:
       - name: Changesets Release
         uses: changesets/action@v2
         with:
-          commit: "chore(release): Release latest changesets"
-          title: "chore(release): Release latest changesets"
-          setupGitUser: false
-          createGithubReleases: true
-          publish: pnpm changeset publish
-        env:
-          GITHUB_TOKEN: ${{ steps.create_token.outputs.token }}
+          github-token: ${{ steps.create_token.outputs.token }}
+          commit-message: "chore(release): Release latest changesets"
+          pr-title: "chore(release): Release latest changesets"
+          create-github-releases: true
+          publish-script: pnpm changeset publish
