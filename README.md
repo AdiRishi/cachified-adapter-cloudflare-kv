@@ -10,19 +10,21 @@
 
 </div>
 
-## Introduction
+## 🚀 Introduction
 
-`cachified-adapter-cloudflare-kv` is a [Cloudflare KV](https://developers.cloudflare.com/kv/) cache adapter for [`@epic-web/cachified`](https://github.com/epicweb-dev/cachified). It stores cached values as JSON text in KV and stores `CacheMetadata` in KV metadata to support TTL expiration and stale-while-revalidate.
+`cachified-adapter-cloudflare-kv` is the official adapter for [`@epic-web/cachified`](https://github.com/epicweb-dev/cachified), designed to provide a seamless and efficient integration with [Cloudflare KV](https://developers.cloudflare.com/kv/) storage.
 
-## Installation
+## 📦 Installation
 
 ```sh
-pnpm add cachified-adapter-cloudflare-kv @epic-web/cachified
+npm install cachified-adapter-cloudflare-kv @epic-web/cachified
 ```
 
-`@epic-web/cachified` is a peer dependency and must be installed separately. The adapter uses a structural `KVNamespace` type, so it works with `wrangler types` as well as `@cloudflare/workers-types` v4 and v5 without requiring an extra type dependency.
+`@epic-web/cachified` is a peer dependency of `cachified-adapter-cloudflare-kv` and must be installed separately. The adapter uses a structural `KVNamespace` type, so it works with `wrangler types` as well as `@cloudflare/workers-types` v4 and v5 without needing a workers-types peer dependency.
 
-## Usage
+## 💡 Usage
+
+This adapter is designed to be used with Cloudflare Workers. The example below shows a simple Cloudflare worker script that uses this adapter.
 
 ```ts
 import { cachified, type Cache } from "@epic-web/cachified";
@@ -46,7 +48,7 @@ export async function getUserById(
         },
         ttl: 60_000, // 1 minute
         staleWhileRevalidate: 300_000, // 5 minutes
-        waitUntil: ctx.waitUntil.bind(ctx), // .bind() preserves `this` on ExecutionContext
+        waitUntil: ctx.waitUntil.bind(ctx), // The .bind() call is necessary as ctx accesses `this`
     });
 }
 
@@ -58,48 +60,59 @@ export default {
             name: "CloudflareKV", // optional
             cacheTtl: 60, // optional, edge read cache TTL in seconds (min 30)
         });
-
-        const url = new URL(request.url);
-        const userId = Number.parseInt(url.searchParams.get("userId") ?? "1", 10);
+        const userId = Math.floor(Math.random() * 10) + 1;
         const user = await getUserById(userId, cache, ctx);
         return Response.json(user);
     },
 } satisfies ExportedHandler<Env>;
 ```
 
-## Configuration
+## ⚙️ Configuration
 
-`cloudflareKvCacheAdapter(config)` accepts:
+The adapter takes the following configuration options:
 
-- `kv`: The Cloudflare `KVNamespace` binding from your Worker `env`.
-- `keyPrefix` (optional): Prefix prepended as `${keyPrefix}:${key}` to isolate keys when sharing a KV namespace.
-- `name` (optional): Name used by `@epic-web/cachified` reporters. Defaults to `"CloudflareKV"`.
+- `kv`: The `KVNamespace` instance used to interact with Cloudflare KV.
+- `keyPrefix` (optional): A prefix for all keys managed by this adapter. Useful when sharing a `KVNamespace` for multiple purposes.
+- `name` (optional): Name for the cache instance, defaults to `"CloudflareKV"`. Used by `@epic-web/cachified` to identify the cache instance during reporting.
 - `cacheTtl` (optional): Edge PoP read cache TTL in seconds passed to `kv.getWithMetadata()`. Cloudflare KV enforces a minimum of 30 seconds.
 
-Create a KV namespace with Wrangler:
+The `KVNamespace` instance can be obtained from the `env` object passed to the `fetch` event handler of a Cloudflare worker.
+
+You can create a new `KVNamespace` using the wrangler CLI:
 
 ```sh
-npx wrangler kv namespace create MY_KV
-```
-
-Then add the binding to your `wrangler.jsonc`:
-
-```jsonc
+wrangler kv namespace create <YOUR_NAMESPACE>
+🌀  Creating namespace with title <YOUR_WORKER-YOUR_NAMESPACE>
+✨  Success!
+Add the following to your configuration file:
 {
-    "kv_namespaces": [
-        {
-            "binding": "KV",
-            "id": "<YOUR_NAMESPACE_ID>",
-        },
-    ],
+  "kv_namespaces": [
+    { "binding": "<YOUR_BINDING>", "id": "e29b263ab50e42ce9b637fa8370175e8" }
+  ]
 }
 ```
 
-## Contributing
+Then add the following to your `wrangler.jsonc` file:
 
-Check [contributing guidelines](.github/CONTRIBUTING.md) before opening a pull request.
+```jsonc
+{
+    "kv_namespaces": [{ "binding": "<YOUR_BINDING>", "id": "<YOUR_ID>" }],
+}
+```
 
-## Acknowledgments
+## 🤝 Contributing
 
-- [@epic-web/cachified](https://github.com/epicweb-dev/cachified)
-- [Cloudflare KV](https://developers.cloudflare.com/kv/)
+Contributions are what make the open-source community an amazing place to learn, inspire, and create. Any contributions you make are greatly appreciated. Check our [contributing guidelines](.github/CONTRIBUTING.md).
+
+## 🙏 Acknowledgments
+
+- [@epic-web/cachified](https://github.com/epicweb-dev/cachified) - For the foundational caching library.
+- [Cloudflare KV](https://developers.cloudflare.com/kv/) - For the underlying caching technology.
+
+---
+
+<div align="center">
+
+Made with ❤️
+
+</div>
