@@ -27,18 +27,18 @@ npm install cachified-adapter-cloudflare-kv @epic-web/cachified
 This adapter is designed to be used with Cloudflare Workers. The example below shows a simple Cloudflare worker script that uses this adapter.
 
 ```ts
-import { cachified, type Cache } from "@epic-web/cachified";
+import { cachified } from "@epic-web/cachified";
 import { cloudflareKvCacheAdapter } from "cachified-adapter-cloudflare-kv";
+import { env, waitUntil } from "cloudflare:workers";
 
-export interface Env {
-    KV: KVNamespace;
-}
+const cache = cloudflareKvCacheAdapter({
+    kv: env.KV,
+    keyPrefix: "mycache", // optional
+    name: "CloudflareKV", // optional
+    cacheTtl: 60, // optional, edge read cache TTL in seconds (min 30)
+});
 
-export async function getUserById(
-    userId: number,
-    cache: Cache,
-    ctx: ExecutionContext,
-): Promise<Record<string, unknown>> {
+export async function getUserById(userId: number): Promise<Record<string, unknown>> {
     return cachified({
         key: `user-${userId}`,
         cache,
@@ -48,23 +48,17 @@ export async function getUserById(
         },
         ttl: 60_000, // 1 minute
         staleWhileRevalidate: 300_000, // 5 minutes
-        waitUntil: ctx.waitUntil.bind(ctx), // The .bind() call is necessary as ctx accesses `this`
+        waitUntil,
     });
 }
 
 export default {
-    async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-        const cache = cloudflareKvCacheAdapter({
-            kv: env.KV,
-            keyPrefix: "mycache", // optional
-            name: "CloudflareKV", // optional
-            cacheTtl: 60, // optional, edge read cache TTL in seconds (min 30)
-        });
+    async fetch(): Promise<Response> {
         const userId = Math.floor(Math.random() * 10) + 1;
-        const user = await getUserById(userId, cache, ctx);
+        const user = await getUserById(userId);
         return Response.json(user);
     },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler;
 ```
 
 ## ⚙️ Configuration
@@ -76,7 +70,7 @@ The adapter takes the following configuration options:
 - `name` (optional): Name for the cache instance, defaults to `"CloudflareKV"`. Used by `@epic-web/cachified` to identify the cache instance during reporting.
 - `cacheTtl` (optional): Edge PoP read cache TTL in seconds passed to `kv.getWithMetadata()`. Cloudflare KV enforces a minimum of 30 seconds.
 
-The `KVNamespace` instance can be obtained from the `env` object passed to the `fetch` event handler of a Cloudflare worker.
+The `KVNamespace` instance can be imported from `cloudflare:workers` (`env.KV`) or read from the `env` argument passed to your Worker's `fetch` handler.
 
 You can create a new `KVNamespace` using the wrangler CLI:
 

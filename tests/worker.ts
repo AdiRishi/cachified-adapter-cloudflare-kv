@@ -1,15 +1,14 @@
-import { cachified, type Cache } from "@epic-web/cachified";
+import { cachified } from "@epic-web/cachified";
+import { env, waitUntil } from "cloudflare:workers";
 import { cloudflareKvCacheAdapter } from "../src/index";
 
-export interface WorkerEnv {
-  KV: KVNamespace;
-}
+const cache = cloudflareKvCacheAdapter({
+  kv: env.KV,
+  keyPrefix: "mycache",
+  name: "CloudflareKV",
+});
 
-export async function getUserById(
-  userId: number,
-  cache: Cache,
-  ctx: ExecutionContext,
-): Promise<Record<string, unknown>> {
+export async function getUserById(userId: number): Promise<Record<string, unknown>> {
   return cachified({
     key: `user-${userId}`,
     cache,
@@ -19,18 +18,12 @@ export async function getUserById(
     },
     ttl: 60_000,
     staleWhileRevalidate: 300_000,
-    waitUntil: ctx.waitUntil.bind(ctx),
+    waitUntil,
   });
 }
 
 const handler = {
-  async fetch(request, env, ctx): Promise<Response> {
-    const cache = cloudflareKvCacheAdapter({
-      kv: env.KV,
-      keyPrefix: "mycache",
-      name: "CloudflareKV",
-    });
-
+  async fetch(request): Promise<Response> {
     const url = new URL(request.url);
     const userId = Number.parseInt(url.searchParams.get("userId") ?? "0", 10);
 
@@ -38,9 +31,9 @@ const handler = {
       return new Response("Invalid userId", { status: 400 });
     }
 
-    const user = await getUserById(userId, cache, ctx);
+    const user = await getUserById(userId);
     return Response.json(user);
   },
-} satisfies ExportedHandler<WorkerEnv>;
+} satisfies ExportedHandler;
 
 export default handler;

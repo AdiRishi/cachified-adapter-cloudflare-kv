@@ -1,4 +1,4 @@
-import { createExecutionContext, reset, waitOnExecutionContext } from "cloudflare:test";
+import { reset } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCacheKey } from "../src/utils";
@@ -37,14 +37,12 @@ describe("Imported worker integration tests", () => {
     name: "Leanne Graham",
     username: "Bret",
   };
-  let ctx: ExecutionContext;
   const keyPrefix = "mycache";
 
   beforeEach(() => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() =>
       Promise.resolve(Response.json(mockedData)),
     );
-    ctx = createExecutionContext();
   });
 
   afterEach(async () => {
@@ -54,8 +52,7 @@ describe("Imported worker integration tests", () => {
 
   it("should respond with mocked data and populate KV", async () => {
     const request = new IncomingRequest("http://example.com?userId=1");
-    const response = await worker.fetch(request, env, ctx);
-    await waitOnExecutionContext(ctx);
+    const response = await worker.fetch(request);
     expect(await response.json()).toEqual(mockedData);
 
     const storedValue = await env.KV.getWithMetadata(buildCacheKey("user-1", keyPrefix));
