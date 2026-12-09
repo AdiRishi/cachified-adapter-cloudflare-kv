@@ -20,7 +20,7 @@
 npm install cachified-adapter-cloudflare-kv @epic-web/cachified
 ```
 
-`@epic-web/cachified` is a peer dependency of `cachified-adapter-cloudflare-kv` and must be installed separately. The adapter uses a structural `KVNamespace` type, so it works with `wrangler types` as well as `@cloudflare/workers-types` v4 and v5 without needing a workers-types peer dependency.
+`@epic-web/cachified` is a peer dependency of `cachified-adapter-cloudflare-kv` and must be installed separately.
 
 ## 💡 Usage
 
