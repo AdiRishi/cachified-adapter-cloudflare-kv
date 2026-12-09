@@ -75,7 +75,7 @@ The `KVNamespace` instance can be imported from `cloudflare:workers` (`env.KV`) 
 You can create a new `KVNamespace` using the wrangler CLI:
 
 ```sh
-wrangler kv namespace create <YOUR_NAMESPACE>
+npx wrangler kv namespace create <YOUR_NAMESPACE>
 🌀  Creating namespace with title <YOUR_WORKER-YOUR_NAMESPACE>
 ✨  Success!
 Add the following to your configuration file:
