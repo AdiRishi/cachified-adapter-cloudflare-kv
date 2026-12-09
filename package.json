@@ -1,99 +1,86 @@
 {
   "name": "cachified-adapter-cloudflare-kv",
-  "description": "Cloudflare KV adapter for @epic-web/cachified",
   "version": "2.3.0",
-  "type": "module",
-  "main": "dist/index.cjs",
-  "module": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "require": "./dist/index.cjs",
-      "import": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist"
-  ],
+  "description": "Cloudflare KV adapter for @epic-web/cachified",
   "keywords": [
-    "cache",
     "@epic-web/cachified",
+    "cache",
     "cachified",
     "cloudflare",
-    "cloudflare-workers",
-    "cloudflare kv"
+    "cloudflare kv",
+    "cloudflare-workers"
   ],
-  "author": {
-    "name": "Adishwar Rishi",
-    "url": "https://github.com/AdiRishi"
-  },
   "homepage": "https://github.com/AdiRishi/cachified-adapter-cloudflare-kv",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/AdiRishi/cachified-adapter-cloudflare-kv.git"
-  },
   "bugs": {
     "url": "https://github.com/AdiRishi/cachified-adapter-cloudflare-kv/issues"
   },
   "license": "MIT",
-  "readme": "README.md",
-  "engines": {
-    "node": ">=20"
+  "author": {
+    "name": "Adishwar Rishi",
+    "url": "https://github.com/AdiRishi"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AdiRishi/cachified-adapter-cloudflare-kv.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
   },
   "publishConfig": {
     "provenance": true
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "preview": "vite preview",
-    "lint": "eslint . && prettier --check . ",
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json --noEmit",
+    "lint": "oxlint --type-aware && oxfmt --check",
+    "lint:fix": "oxlint --type-aware --fix && oxfmt",
+    "format": "oxfmt",
     "test": "vitest run --coverage",
-    "test:ui": "vitest --coverage --ui",
-    "format": "prettier --write ."
+    "test:watch": "vitest",
+    "test:ui": "vitest --coverage --ui"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^0.5.2",
-    "@changesets/cli": "^2.29.8",
-    "@cloudflare/vitest-pool-workers": "0.12.10",
-    "@cloudflare/workers-types": "^4.20260207.0",
-    "@epic-web/cachified": "^5.6.1",
-    "@eslint/js": "^9.39.2",
-    "@rollup/plugin-typescript": "^12.3.0",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
-    "@types/eslint": "^9.6.1",
-    "@types/node": "^24.10.12",
-    "@vitest/coverage-istanbul": "3.2.4",
-    "@vitest/ui": "3.2.4",
-    "eslint": "^9.39.2",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.5",
-    "prettier": "^3.8.1",
-    "rollup-plugin-typescript-paths": "^1.5.0",
-    "tslib": "^2.8.1",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.54.0",
-    "vite": "^7.3.1",
-    "vite-plugin-dts": "^4.5.4",
-    "vitest": "3.2.4"
+    "@arethetypeswrong/core": "^0.18.5",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
+    "@cloudflare/vitest-plugin": "^1.10.4",
+    "@cloudflare/workers-types": "^5.20261207.1",
+    "@epic-web/cachified": "^5.7.2",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "@vitest/ui": "5.1.2",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "^4.171.1"
   },
   "peerDependencies": {
-    "@cloudflare/workers-types": "^4.20260207.0",
     "@epic-web/cachified": "^5.6.1"
   },
-  "peerDependenciesMeta": {
-    "@cloudflare/workers-types": {
-      "optional": true
-    }
+  "engines": {
+    "node": ">=22"
   },
-  "packageManager": "pnpm@10.29.1",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp",
-      "workerd"
-    ]
-  }
+  "packageManager": "pnpm@12.28.0",
+  "readme": "README.md"
 }

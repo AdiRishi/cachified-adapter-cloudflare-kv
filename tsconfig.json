@@ -2,34 +2,30 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     "strict": true,
-    "strictNullChecks": true,
     "isolatedModules": true,
-    "allowJs": true,
-    "checkJs": true,
-
-    "esModuleInterop": true,
+    "isolatedDeclarations": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
 
     "lib": ["ES2023"],
+    "types": [],
     "module": "ESNext",
-    "target": "ES2016",
+    "target": "ES2023",
     "moduleResolution": "Bundler",
     "moduleDetection": "force",
     "resolveJsonModule": true,
     "noEmit": true,
 
+    "rootDir": "./src",
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
     "pretty": true,
-    "preserveWatchOutput": true,
-
-    "baseUrl": ".",
-    "paths": {
-      "~/*": ["src/*"]
-    }
+    "preserveWatchOutput": true
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "test"]
+  "exclude": ["node_modules", "dist", "tests"]
 }

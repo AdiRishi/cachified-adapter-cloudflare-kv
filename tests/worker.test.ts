@@ -1,16 +1,9 @@
-import {
-  env,
-  fetchMock,
-  createExecutionContext,
-  waitOnExecutionContext,
-  SELF,
-} from "cloudflare:test";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildCacheKey } from "~/utils";
+import { createExecutionContext, reset, waitOnExecutionContext } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildCacheKey } from "../src/utils";
 import worker from "./worker";
 
-// For now, you'll need to do something like this to get a correctly-typed
-// `Request` to pass to `worker.fetch()`.
 const IncomingRequest = Request<unknown, IncomingRequestCfProperties>;
 
 describe("Simulated worker integration tests", () => {
@@ -21,25 +14,20 @@ describe("Simulated worker integration tests", () => {
   };
 
   beforeEach(() => {
-    fetchMock.activate();
-    fetchMock.disableNetConnect();
-    fetchMock
-      .get("https://jsonplaceholder.typicode.com")
-      .intercept({
-        path: /\/users\/\d+/,
-        method: "GET",
-      })
-      .reply(200, mockedData);
+    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(Response.json(mockedData)),
+    );
   });
 
-  afterEach(() => {
-    fetchMock.deactivate();
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await reset();
   });
 
-  it("should successfully build and call the worker", async () => {
-    const response = await SELF.fetch("https://www.worker.com?userId=1");
-    const data = await response.json();
-    expect(data).toEqual(mockedData);
+  it("should build and respond through the Worker export", async () => {
+    const response = await exports.default.fetch("https://www.worker.com?userId=1");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(mockedData);
   });
 });
 
@@ -53,30 +41,24 @@ describe("Imported worker integration tests", () => {
   const keyPrefix = "mycache";
 
   beforeEach(() => {
-    fetchMock.activate();
-    fetchMock.disableNetConnect();
-    fetchMock
-      .get("https://jsonplaceholder.typicode.com")
-      .intercept({
-        path: /\/users\/\d+/,
-        method: "GET",
-      })
-      .reply(200, mockedData);
+    vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(Response.json(mockedData)),
+    );
     ctx = createExecutionContext();
   });
 
-  afterEach(() => {
-    fetchMock.deactivate();
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await reset();
   });
 
-  it("should successfully response with mocked data", async () => {
+  it("should respond with mocked data and populate KV", async () => {
     const request = new IncomingRequest("http://example.com?userId=1");
-    // Create an empty context to pass to `worker.fetch()`.
     const response = await worker.fetch(request, env, ctx);
     await waitOnExecutionContext(ctx);
     expect(await response.json()).toEqual(mockedData);
 
-    const storedValue = await env.KV.getWithMetadata(`${buildCacheKey("user-1", keyPrefix)}`);
+    const storedValue = await env.KV.getWithMetadata(buildCacheKey("user-1", keyPrefix));
     expect(JSON.parse(storedValue.value ?? "{}")).toEqual(mockedData);
   });
 });
