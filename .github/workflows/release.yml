@@ -8,6 +8,8 @@ on:
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 permissions:
+  contents: write
+  pull-requests: write
   id-token: write
 
 jobs:
@@ -15,9 +17,9 @@ jobs:
     name: Release
     runs-on: ubuntu-latest
     steps:
-      - name: Create Github Token as Changesets-Bot
+      - name: Create GitHub Token as Changesets-Bot
         id: create_token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.CHANGESETS_RELEASE_APP_ID }}
           private-key: ${{ secrets.CHANGESETS_RELEASE_PRIVATE_KEY }}
@@ -35,20 +37,22 @@ jobs:
           git config --global user.name "changesets-release-app[bot]"
           git config --global user.email "152388490+changesets-release-app[bot]@users.noreply.github.com"
 
-      - name: Setup pnpm and node
-        uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v6
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
         with:
           node-version-file: ".nvmrc"
           cache: "pnpm"
+          registry-url: "https://registry.npmjs.org"
 
       - name: Install Dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Build package
         run: pnpm build
 
       - name: Changesets Release
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           commit: "chore(release): Release latest changesets"
           title: "chore(release): Release latest changesets"
@@ -57,4 +61,3 @@ jobs:
           publish: pnpm changeset publish
         env:
           GITHUB_TOKEN: ${{ steps.create_token.outputs.token }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
