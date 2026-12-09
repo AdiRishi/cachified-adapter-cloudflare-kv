@@ -1,6 +1,6 @@
 {
   "name": "cachified-adapter-cloudflare-kv",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Cloudflare KV adapter for @epic-web/cachified",
   "keywords": [
     "@epic-web/cachified",
