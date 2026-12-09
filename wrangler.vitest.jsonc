@@ -1,0 +1,17 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "test-cachified-worker",
+    "main": "tests/worker.ts",
+    "compatibility_date": "2026-12-01",
+    "compatibility_flags": ["nodejs_compat"],
+    "vars": {
+        "ENVIRONMENT": "testing",
+    },
+    "kv_namespaces": [
+        {
+            "binding": "KV",
+            "id": "00000000000000000000000000000000",
+            "preview_id": "00000000000000000000000000000000",
+        },
+    ],
+}

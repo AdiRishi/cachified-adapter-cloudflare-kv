@@ -27,80 +27,71 @@ npm install cachified-adapter-cloudflare-kv @epic-web/cachified
 This adapter is designed to be used with Cloudflare Workers. The example below shows a simple Cloudflare worker script that uses this adapter.
 
 ```ts
-import { cachified, Cache } from "@epic-web/cachified";
+import { cachified } from "@epic-web/cachified";
 import { cloudflareKvCacheAdapter } from "cachified-adapter-cloudflare-kv";
+import { env, waitUntil } from "cloudflare:workers";
 
-export interface Env {
-    KV: KVNamespace;
-    CACHIFIED_KV_CACHE: Cache;
-}
+const cache = cloudflareKvCacheAdapter({
+    kv: env.KV,
+    keyPrefix: "mycache", // optional
+    name: "CloudflareKV", // optional
+    cacheTtl: 60, // optional, edge read cache TTL in seconds (min 30)
+});
 
-export async function getUserById(
-    userId: number,
-    env: Env,
-    ctx: ExecutionContext,
-): Promise<Record<string, unknown>> {
+export async function getUserById(userId: number): Promise<Record<string, unknown>> {
     return cachified({
         key: `user-${userId}`,
-        cache: env.CACHIFIED_KV_CACHE,
+        cache,
         async getFreshValue() {
             const response = await fetch(`https://jsonplaceholder.typicode.com/users/${userId}`);
-            return response.json();
+            return response.json<Record<string, unknown>>();
         },
         ttl: 60_000, // 1 minute
         staleWhileRevalidate: 300_000, // 5 minutes
-        waitUntil: ctx.waitUntil.bind(ctx), // The .bind() call is necessary as ctx accesses `this`
+        waitUntil,
     });
 }
 
 export default {
-    async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-        // It is a common pattern to pass around the env object to most functions when writing workers code
-        // So it's convenient to inject the cache adapter into the env object
-        env.CACHIFIED_KV_CACHE = cloudflareKvCacheAdapter({
-            kv: env.KV,
-            keyPrefix: "mycache", // optional
-            name: "CloudflareKV", // optional
-        });
+    async fetch(): Promise<Response> {
         const userId = Math.floor(Math.random() * 10) + 1;
-        const user = await getUserById(userId, env, ctx);
-        return new Response(JSON.stringify(user), {
-            headers: {
-                "Content-Type": "application/json",
-            },
-        });
+        const user = await getUserById(userId);
+        return Response.json(user);
     },
-};
+} satisfies ExportedHandler;
 ```
 
 ## ⚙️ Configuration
 
 The adapter takes the following configuration options:
 
-- kv: The KVNamespace instance used to interact with Cloudflare KV.
-- keyPrefix (optional): A prefix for all keys managed by this adapter. Useful when sharing a KVNamespace for multiple purposes.
-- name (optional): Name for the cache instance, defaults to "CloudflareKV". Used by `@epic-web/cachified` to identify the cache instance during reporting
+- `kv`: The `KVNamespace` instance used to interact with Cloudflare KV.
+- `keyPrefix` (optional): A prefix for all keys managed by this adapter. Useful when sharing a `KVNamespace` for multiple purposes.
+- `name` (optional): Name for the cache instance, defaults to `"CloudflareKV"`. Used by `@epic-web/cachified` to identify the cache instance during reporting.
+- `cacheTtl` (optional): Edge PoP read cache TTL in seconds passed to `kv.getWithMetadata()`. Cloudflare KV enforces a minimum of 30 seconds.
 
-The `KVNamespace` instance can be obtained from the `env` object passed to the `fetch` event handler of a Cloudflare worker.
+The `KVNamespace` instance can be imported from `cloudflare:workers` (`env.KV`) or read from the `env` argument passed to your Worker's `fetch` handler.
 
-You can create a new KVNamespace using the wrangler CLI:
+You can create a new `KVNamespace` using the wrangler CLI:
 
 ```sh
-wrangler kv:namespace create <YOUR_NAMESPACE>
+npx wrangler kv namespace create <YOUR_NAMESPACE>
 🌀  Creating namespace with title <YOUR_WORKER-YOUR_NAMESPACE>
 ✨  Success!
 Add the following to your configuration file:
-kv_namespaces = [
-  { binding = <YOUR_BINDING>, id = "e29b263ab50e42ce9b637fa8370175e8" }
-]
+{
+  "kv_namespaces": [
+    { "binding": "<YOUR_BINDING>", "id": "e29b263ab50e42ce9b637fa8370175e8" }
+  ]
+}
 ```
 
-Then add the following to your `wrangler.toml` file:
+Then add the following to your `wrangler.jsonc` file:
 
-```toml
-kv_namespaces = [
-    { binding = "<YOUR_BINDING>", id = "<YOUR_ID>" }
-]
+```jsonc
+{
+    "kv_namespaces": [{ "binding": "<YOUR_BINDING>", "id": "<YOUR_ID>" }],
+}
 ```
 
 ## 🤝 Contributing

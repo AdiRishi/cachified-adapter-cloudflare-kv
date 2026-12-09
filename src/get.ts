@@ -1,20 +1,26 @@
-import { KVNamespace } from "@cloudflare/workers-types/2023-07-01";
-import { type CacheEntry, type CacheMetadata } from "@epic-web/cachified";
+import type { CacheEntry, CacheMetadata } from "@epic-web/cachified";
+import type { CloudflareKvGetOptions, CloudflareKvNamespace } from "./types";
 import { buildCacheKey } from "./utils";
 
 export async function getOperation<Value = unknown>(
-  kv: KVNamespace,
+  kv: CloudflareKvNamespace,
   key: string,
   keyPrefix?: string,
+  cacheTtl?: number,
 ): Promise<CacheEntry<Value> | null> {
   const cacheKey = buildCacheKey(key, keyPrefix);
-  const { value, metadata } = await kv.getWithMetadata<CacheMetadata>(cacheKey, { type: "text" });
-  if (value === null) {
-    return value;
+  const options: CloudflareKvGetOptions =
+    cacheTtl === undefined ? { type: "text" } : { type: "text", cacheTtl };
+  const { value, metadata } = await kv.getWithMetadata<CacheMetadata>(cacheKey, options);
+  if (value === null || metadata === null) {
+    return null;
   }
+  // KV stores serialized JSON text so a cached `null` ("null") stays distinct from a cache miss (null).
+  // Value validation is delegated to @epic-web/cachified's checkValue / Standard Schema.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const jsonValue = JSON.parse(value) as Value;
   return {
     value: jsonValue,
-    metadata: metadata!,
+    metadata,
   };
 }

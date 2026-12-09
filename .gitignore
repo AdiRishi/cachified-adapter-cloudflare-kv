@@ -15,6 +15,9 @@ dist-ssr
 # Vitest
 coverage
 
+# Cloudflare
+.wrangler
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
